@@ -1,0 +1,1 @@
+Don't use this repo to decompile Flutter apps. Use https://github.com/cristan/decomplutter instead.
