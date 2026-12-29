@@ -170,7 +170,9 @@ void DartApp::LoadInfo()
 
 	finalizeFunctionsInfo();
 
+#ifndef NO_FIRST_ENTRY_WITH_CODE
 	loadCodeSizesFromInstructionsTable();
+#endif
 
 	//auto fieldTable = isolate->field_table(); //contains only sentinel, null, false, 0
 
@@ -643,6 +645,7 @@ void DartApp::finalizeFunctionsInfo()
 	}
 }
 
+#ifndef NO_FIRST_ENTRY_WITH_CODE
 void DartApp::loadCodeSizesFromInstructionsTable()
 {
 	auto store = dart::Isolate::Current()->group()->object_store();
@@ -698,6 +701,7 @@ void DartApp::loadCodeSizesFromInstructionsTable()
 		functions[dartFn->Address()] = dartFn;
 	}
 }
+#endif
 
 DartLibrary& DartApp::recoveredLibrary()
 {

@@ -109,6 +109,13 @@ def find_compat_macro(dart_version: str, no_analysis: bool):
         if mm.find(b'class SharedClassTable {') != -1:
             macros.append('-DHAS_SHARED_CLASS_TABLE=1')
     
+    with open(os.path.join(vm_path, 'raw_object.h'), 'rb') as f:
+        mm = mmap.mmap(f.fileno(), 0, access = mmap.ACCESS_READ)
+        # [vm] Improve Code cluster layout for startup
+        # https://github.com/dart-lang/sdk/commit/13d27d669d2c892b943e3e7bbaf3c9577714afb9
+        if mm.find(b'first_entry_with_code') == -1:
+            macros.append('-DNO_FIRST_ENTRY_WITH_CODE=1')
+
     with open(os.path.join(vm_path, 'stub_code_list.h'), 'rb') as f:
         mm = mmap.mmap(f.fileno(), 0, access = mmap.ACCESS_READ)
         # Add InitLateStaticField and InitLateFinalStaticField stub
