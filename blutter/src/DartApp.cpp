@@ -676,9 +676,9 @@ void DartApp::loadCodeSizesFromInstructionsTable()
 			dartFn->SetPayload(dartFn->Address(), it->second);
 	}
 
-	// A bare-instructions snapshot drops the Code object of a function that is only ever called
+	// With --split-debug-info, Dart drops the Code object of most functions that are only called
 	// directly (a static, a closure, a private helper), so the heap scan, which finds a function
-	// through its Code object, never reaches it. The instructions table lists these before
+	// through its Code object, never reaches them. The instructions table lists these before
 	// first_entry_with_code; the entries from there on keep their Code and were already found.
 	std::vector<uint64_t> knownEntryPoints;
 	knownEntryPoints.reserve(functions.size() + stubs.size());
