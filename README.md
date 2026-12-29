@@ -160,6 +160,5 @@ python blutter.py path\to\lib\arm64-v8a build\vs --vs-sln
 - Generate better Frida script
   - More internal classes
   - Object modification
-- Obfuscated app (still missing many functions)
 - Reading iOS binary
 - Input as ipa
