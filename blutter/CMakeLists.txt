@@ -29,7 +29,8 @@ else()
 	include(FindPkgConfig)
 	pkg_search_module(CAPSTONE REQUIRED capstone)
 	link_directories(${CAPSTONE_LIBDIR})
-	include_directories(AFTER ${CAPSTONE_INCLUDEDIR})
+	pkg_search_module(FMT REQUIRED fmt)
+	include_directories(AFTER ${CAPSTONE_INCLUDE_DIRS} ${FMT_INCLUDE_DIRS})
 endif()
 
 # Add source to this project's executable.
