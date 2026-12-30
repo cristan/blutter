@@ -1,0 +1,92 @@
+name: Mac fixes on other platforms
+
+on: push
+
+env:
+  APP: https://github.com/ImranR98/Obtainium/releases/download/v1.7.5/app-arm64-v8a-fdroid-release.apk
+
+jobs:
+  decompile:
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [windows]
+        version: [before, after]
+        include:
+          - version: before
+            commit: 7f7fcfd7
+          - version: after
+            commit: a0168026bbd752ab440d0e6df906f300dc241978
+          - platform: windows
+            system: windows-2025-vs2026
+    name: ${{ matrix.platform }} ${{ matrix.version }}
+    runs-on: ${{ matrix.system }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - run: |
+          cp .github/count.sh ..
+          git checkout ${{ matrix.commit }}
+          curl -sSfL -o ../obtainium.apk "$APP"
+
+      - if: matrix.platform == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-pyelftools python3-requests git cmake ninja-build build-essential pkg-config libicu-dev libcapstone-dev libfmt-dev
+          /usr/bin/python3 blutter.py ../obtainium.apk ../out
+
+      - if: matrix.platform == 'docker'
+        run: |
+          docker build -t blutter .
+          unzip -q -j ../obtainium.apk 'lib/arm64-v8a/lib*.so' -d ../libs
+          docker/run.sh ../libs ../out
+
+      - if: matrix.platform == 'nix'
+        uses: cachix/install-nix-action@v32
+        with:
+          nix_path: nixpkgs=channel:nixos-unstable
+      - if: matrix.platform == 'nix'
+        run: nix-shell --run "python blutter.py ../obtainium.apk ../out"
+
+      - if: matrix.platform == 'windows'
+        run: |
+          pip install pyelftools requests
+          python scripts/init_env_win.py
+          curl -sSfL -o ../fmt.zip https://github.com/fmtlib/fmt/releases/download/12.1.0/fmt-12.1.0.zip
+          python -m zipfile -e ../fmt.zip ..
+      - if: matrix.platform == 'windows'
+        shell: cmd
+        env:
+          # Without these, CMake picks the MinGW compiler that GitHub's machine also has.
+          CC: cl
+          CXX: cl
+        run: |
+          for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do call "%%i\VC\Auxiliary\Build\vcvars64.bat"
+          set INCLUDE=%INCLUDE%;%CD%\..\fmt-12.1.0\include
+          set CL=/utf-8
+          python blutter.py ..\obtainium.apk ..\out
+
+      - if: matrix.platform == 'termux'
+        run: |
+          mkdir ../shared && cp -r . ../shared/blutter && cp ../obtainium.apk ../count.sh ../shared/ && chmod -R a+rX ../shared
+          docker run --rm --privileged -v "$(realpath ../shared):/shared:ro" termux/termux-docker:aarch64 bash -ec '
+            apt-get update
+            apt-get -y -o Dpkg::Options::=--force-confnew full-upgrade
+            apt-get update
+            apt-get install -y python git cmake ninja build-essential pkg-config libicu capstone fmt
+            pip install requests pyelftools
+            cp -r /shared/blutter ~/blutter
+            cd ~/blutter
+            python blutter.py /shared/obtainium.apk ~/out
+            bash /shared/count.sh ~/out
+          '
+
+      - if: matrix.platform != 'termux'
+        run: bash ../count.sh ../out
