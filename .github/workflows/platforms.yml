@@ -67,6 +67,7 @@ jobs:
         run: |
           for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do call "%%i\VC\Auxiliary\Build\vcvars64.bat"
           set INCLUDE=%INCLUDE%;%CD%\..\fmt-12.1.0\include
+          set CL=/utf-8
           python blutter.py ..\obtainium.apk ..\out
 
       - if: matrix.platform == 'termux'
